@@ -1,0 +1,97 @@
+name: safari-release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release (otherwise the app is only attached to this run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: 'package.json'
+      - run: pnpm install --ignore-scripts
+      - name: Build the extension
+        # An empty GITHUB_ACTIONS keeps the default output folder, which the Xcode project uses
+        run: GITHUB_ACTIONS= pnpm build-safari
+
+      - name: Import the certificate
+        env:
+          CERTIFICATE: ${{secrets.SAFARI_CERTIFICATE_P12}}
+          PASSWORD: ${{secrets.SAFARI_CERTIFICATE_PASSWORD}}
+        run: |
+          if [[ -z $CERTIFICATE ]]; then
+            echo "::error::Add the SAFARI_CERTIFICATE_P12 secret first, see safari/README.md"
+            exit 1
+          fi
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          keychain_password=$(uuidgen)
+          printf %s "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          # Apple's intermediate certificates, normally installed by Xcode when an account is added
+          for name in AppleWWDRCAG3 DeveloperIDG2CA; do
+            curl -fsSLo "$RUNNER_TEMP/$name.cer" "https://www.apple.com/certificateauthority/$name.cer"
+            security import "$RUNNER_TEMP/$name.cer" -k "$keychain" || true
+          done
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/^ *1\)/ {print $2}')
+          if [[ -z $identity ]]; then
+            echo "::error::The .p12 file has no valid code signing certificate with a private key"
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Build and sign the app
+        env:
+          APP_BUNDLE_ID: ${{vars.SAFARI_BUNDLE_ID}}
+          BUILD_NUMBER: ${{github.run_number}}
+          NOTARY_KEY_TEXT: ${{secrets.SAFARI_NOTARY_KEY}}
+          NOTARY_KEY_ID: ${{secrets.SAFARI_NOTARY_KEY_ID}}
+          NOTARY_ISSUER_ID: ${{secrets.SAFARI_NOTARY_ISSUER_ID}}
+        run: |
+          if [[ -n $NOTARY_KEY_TEXT ]]; then
+            export NOTARY_KEY=$RUNNER_TEMP/notary.p8
+            printf %s "$NOTARY_KEY_TEXT" > "$NOTARY_KEY"
+          fi
+          safari/build.sh
+
+      - name: Remove the keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stylus-safari
+          path: safari/build/*.zip
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: |
+          zip=$(ls safari/build/*.zip)
+          version=$(basename "$zip" .zip | sed 's/^Stylus-Safari-//')
+          gh release create "safari-v$version-${{github.run_number}}" "$zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Stylus for Safari $version (${{github.run_number}})" \
+            --notes "See safari/README.md for how to install it."
