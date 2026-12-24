@@ -52,7 +52,7 @@ export async function renderTargetIcons(what, valueSel, valueProp) {
         continue;
       if (val !== MF_ICON)
         val = URLS.favicon(val);
-      if (!detecting) {
+      if (!__.B_SAFARI && !detecting) { // needs webRequest
         detecting = true;
         setupBadFavsDetector((ownTab ?? await getOwnTab()).id);
       }

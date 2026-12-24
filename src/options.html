@@ -324,7 +324,7 @@
             <p i18n="optionKeepAliveIdle" data-clickable="-1"></p>
             <input type="checkbox" id="keepAliveIdle" class="slider">
           </label>
-          <label>
+          <label class="not-safari">
             <p i18n="optionsAdvancedStyleViaXhr">
               <a i18n="title:optionsAdvancedStyleViaXhrNote"
                  data-cmd="note" class=icon tabindex="0">
@@ -333,8 +333,8 @@
             </p>
             <input type="checkbox" id="styleViaXhr" class="slider">
           </label>
-          <label class="sites" show-if="styleViaXhr"></label>
-          <label class="webRequestBlocking">
+          <label class="sites not-safari" show-if="styleViaXhr"></label>
+          <label class="webRequestBlocking not-safari">
             <p i18n="optionsAdvancedPatchCsp">
               <a i18n="title:optionsAdvancedPatchCspNote"
                  data-cmd="note" class=icon tabindex="0">
@@ -343,7 +343,7 @@
             </p>
             <input type="checkbox" id="patchCsp" class="slider">
           </label>
-          <label class="sites" show-if="patchCsp"></label>
+          <label class="sites not-safari" show-if="patchCsp"></label>
           <label>
             <p i18n="optionsAdvancedStyleViaASS"></p>
             <input type="checkbox" id="styleViaASS" class="slider">
@@ -376,7 +376,7 @@
         <div class="items no-stretch" i18n="optionsStylusThemes"></div>
       </div>
 
-      <div class="block" id="FOUC">
+      <div class="block not-safari" id="FOUC">
         <h2 i18n="optionFOUC"></h2>
         <div class="items no-stretch"></div>
       </div>

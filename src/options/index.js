@@ -63,7 +63,7 @@ $id('shortcuts').onclick = () => {
     });
   }
 };
-$id('shortcuts').hidden = (__.B_FIREFOX || __.B_ANY && FIREFOX)
+$id('shortcuts').hidden = __.B_SAFARI || (__.B_FIREFOX || __.B_ANY && FIREFOX)
   && !browser.commands?.update;
 $id('reset').onclick = async () => {
   if (await messageBox.confirm(t('confirmDiscardChanges'))) {
@@ -117,7 +117,7 @@ if (browserSidebar)
 setupLivePrefs();
 (async () => {
   const {wrb} = __.MV3 && swController ? prefs.clientData : await prefs.clientData;
-  if (wrb)
+  if (__.B_SAFARI || wrb)
     return;
   const id = chrome.runtime.id;
   const title = t('webRequestBlockingMV3Note', [

@@ -2,7 +2,7 @@ import {kApplyPort, kStyleIds, kUrl, pKeepAlive} from '@/js/consts';
 import {onDisconnect} from '@/js/msg';
 import * as prefs from '@/js/prefs';
 import {supported} from '@/js/urls';
-import {deepCopy} from '@/js/util';
+import {deepCopy, sleep} from '@/js/util';
 import {ignoreChromeError} from '@/js/util-webext';
 import {bgBusy, bgInit, onTabUrlChange, onUnload, onUrlChange} from './common';
 import {stateDB} from './db';
@@ -75,7 +75,12 @@ bgInit.push(async () => {
   const [tabs, savedKeys, saved] =
     /** @type {[ chrome.tabs.Tab[], number[], TabCacheEntry[] ]} */
     await Promise.all([
-      browser.tabs.query({}),
+      !__.B_SAFARI ? browser.tabs.query({}) : Promise.race([
+        browser.tabs.query({}),
+        // Safari may not reply until the user allows access to the tab's site.
+        // The cache is also filled on navigation, so we can start without the list.
+        sleep(3000).then(() => []),
+      ]),
       __.MV3 && bgMortal && stateDB.getAllKeys(numericKeys),
       __.MV3 && bgMortal && stateDB.getAll(numericKeys),
     ]);

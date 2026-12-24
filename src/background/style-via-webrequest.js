@@ -57,7 +57,8 @@ if (__.MV3) {
   }, 1000/* wait for stuff to settle, e.g. load the client page */));
 }
 
-subscribe(pDisableAll, setup, true);
+if (!__.B_SAFARI)
+  subscribe(pDisableAll, setup, true);
 
 bgBusy.then(() => {
   const tabIds = [];

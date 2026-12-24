@@ -108,7 +108,7 @@ export function createWriterElement(frame, index) {
 
 function makeExtCrumbs(crumbs, url) {
   const key = 'regexp';
-  const all = '^\\w+-extension://';
+  const all = '^[-\\w]+-extension://';
   const page = url.slice(ownRoot.length, url.indexOf('.html'));
   crumbs.push(makeCrumb(key, all + '.+', EXT_NAME, EXT_NAME, true));
   return makeCrumb(key, `${all}[^/]+/${stringAsRegExpStr(page)}.*`, EXT_NAME, page + '.*');

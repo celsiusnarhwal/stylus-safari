@@ -14,9 +14,18 @@ import {openTab} from './tab-util';
 
 const installCodeCache = {};
 const MIME = 'mime';
+/* Known distribution sites where we ignore urlInstaller option, because
+   they open .user.css URL only when the "Install" button is clicked.
+   We can't be sure of it on general-purpose sites like github.com. */
+const KNOWN_SITES = [
+  URLS.usw,
+  ...URLS.usoaRaw,
+  ...['greasy', 'sleazy'].map(h => `https://update.${h}fork.org/`),
+];
 
 bgBusy.then(() => {
-  prefs.subscribe(pUrlInstaller, toggle, true);
+  if (__.B_SAFARI) onTabUrlChange.add(maybeInstall); // checks the option by itself
+  else prefs.subscribe(pUrlInstaller, toggle, true);
 });
 
 export function getInstallCode(url) {
@@ -34,14 +43,7 @@ function toggle(key, val, isInit) {
 }
 
 export function toggleUrlInstaller(val = prefs.__values[pUrlInstaller]) {
-  const urls = val ? [''] : [
-    /* Known distribution sites where we ignore urlInstaller option, because
-       they open .user.css URL only when the "Install" button is clicked.
-       We can't be sure of it on general-purpose sites like github.com. */
-    URLS.usw,
-    ...URLS.usoaRaw,
-    ...['greasy', 'sleazy'].map(h => `https://update.${h}fork.org/`),
-  ];
+  const urls = val ? [''] : KNOWN_SITES;
   if (__.MV3) {
     updateDynamicRules([{
       id: DNR_ID_INSTALLER,
@@ -89,6 +91,7 @@ async function loadFromFile(tabId) {
 
 async function loadFromUrl(tabId, url) {
   return (
+    __.B_SAFARI || // can't see the response headers so we'll check the text
     url.startsWith('file:') ||
     tabCache[tabId]?.[MIME]
   ) && download(url);
@@ -107,6 +110,8 @@ function reduceUsercssGlobs(res, host) {
 }
 
 async function maybeInstall(tabId, url, oldUrl = '') {
+  if (__.B_SAFARI && !prefs.__values[pUrlInstaller] && !KNOWN_SITES.some(s => url.startsWith(s)))
+    return;
   if (url.includes('.user.') &&
       tabCache[tabId]?.[MIME] !== false &&
       /^(https?|file|ftps?):/.test(url) &&

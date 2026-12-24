@@ -71,6 +71,8 @@ html:not(.mv3) .mv3-only,
 html:not(.has-sidebar) .has-sidebar-only,
 .sidebar header,
 .firefox .chromium-only,
+.safari .chromium-only,
+.safari .not-safari,
 .chromium-only.chrome-no-popup-border {
   display: none;
 }

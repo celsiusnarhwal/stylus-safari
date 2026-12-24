@@ -35,7 +35,7 @@ $rootCL.add(
   __.MV3 ? 'mv3' : 'mv2',
   MOBILE ? 'mobile' : 'desktop',
   WINDOWS ? 'windows' : 'non-windows',
-  __.B_FIREFOX || __.B_ANY && FIREFOX ? 'firefox' : 'chromium',
+  __.B_SAFARI ? 'safari' : __.B_FIREFOX || __.B_ANY && FIREFOX ? 'firefox' : 'chromium',
   ...OPERA ? ['opera'] : VIVALDI ? ['vivaldi'] : [],
   ...isSidebar ? [kSidebar] : isTab ? ['tab'] : [],
   isTouch ? 'touch' : 'non-touch',

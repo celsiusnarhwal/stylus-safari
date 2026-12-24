@@ -9,7 +9,7 @@ const SRC = ROOT + 'src/';
 
 const JOB = process.env.npm_lifecycle_event || process.argv.slice(2).join('-');
 const CMD = JOB.match(/^(build|watch|serve)(?=-|$)/)?.[0];
-const BUILD = JOB.match(/(?<=-|^)(chrome|firefox|any)(?=-|$)/)?.[0] || 'any';
+const BUILD = JOB.match(/(?<=-|^)(chrome|firefox|safari|any)(?=-|$)/)?.[0] || 'any';
 const FLAVOR = JOB.match(/(?<=-|^)(mv\d)(?=-|$)/)?.[0] || 'mv2';
 const TARGET = `${BUILD}-${FLAVOR}`;
 const DEV = CMD === 'watch';
@@ -17,7 +17,7 @@ const HMR = CMD === 'serve';
 const MV3 = FLAVOR === 'mv3';
 
 const MANIFEST = 'manifest.json';
-const MANIFEST_OVR = `manifest-${FLAVOR}.json`;
+const MANIFEST_OVR = `manifest-${BUILD === 'safari' ? BUILD : FLAVOR}.json`;
 
 /** Nuking comments and whitespace between tags on separate lines as we don't rely on it.
  * The only exception we use is a same-line space e.g. <b>foo</b> <b>bar</b>  */
@@ -47,6 +47,10 @@ function escapeToRe(str, flags) {
 }
 
 function getBrowserTargets() {
+  if (BUILD === 'safari') {
+    return [['safari', require(SRC + MANIFEST_OVR)
+      .browser_specific_settings.safari.strict_min_version]];
+  }
   return [
     BUILD !== 'firefox' && ['chrome', require(SRC + MANIFEST_OVR).minimum_chrome_version],
     BUILD !== 'chrome' && ['firefox', require(SRC + MANIFEST_OVR.replace('.', '-firefox.'))
@@ -93,6 +97,7 @@ module.exports = {
   FLAVOR,
   HMR,
   MANIFEST,
+  MANIFEST_OVR,
   MV3,
   ROOT,
   SRC,

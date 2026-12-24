@@ -1,5 +1,5 @@
 // WARNING: make sure util-webext.js runs first and sets _deepCopy
-import {k_deepCopy, kApplyPort} from '@/js/consts';
+import {k_deepCopy, kApplyPort, kUrl} from '@/js/consts';
 import {onMessage} from '@/js/msg';
 import {API, isFrame, isTab, TDM, updateTDM} from '@/js/msg-api';
 import * as styleInjector from './style-injector';
@@ -62,6 +62,16 @@ if (navHubParent) {
 if (TDM < 0) {
   document.onprerenderingchange = onReified;
 }
+/** webNavigation in Safari doesn't report history/hash changes.
+ * `navigation` catches everything, but it's absent in older versions, where the background script
+ * detects pushState/replaceState via chrome.tabs.onUpdated. */
+const selfNavEvents = __.B_SAFARI && !__.ENTRY && !isFrameNoUrl && [
+  [global.navigation, 'currententrychange'],
+  [global, 'popstate'],
+  [global, 'hashchange'],
+];
+if (selfNavEvents)
+  for (const [target, type] of selfNavEvents) target?.addEventListener(type, onSelfNavigated);
 styleInjector.setOnInjectorUpdate(() => {
   updateCount();
   if (isFrame) updateExposeIframes();
@@ -175,7 +185,8 @@ function applyOnMessage(req, sender, multi) {
       break;
 
     case 'urlChanged':
-      if (req.iid === instanceId)
+      if (__.B_SAFARI) onSelfNavigated();
+      else if (req.iid === instanceId)
         updateUrl(req.url);
       break;
 
@@ -259,6 +270,7 @@ function updateUrl(url) {
   if (url !== matchUrl) {
     throttledCount = // a value not equal to ids string in updateCount() to force an update
     matchUrl = url;
+    if (__.B_SAFARI && !isFrame && isTab) API.tabs.set(null, kUrl, 0, url);
     if (own.sections) applyStyles(own.cfg.off && {});
     navHub.dispatchEvent(new Event(NAV_ID));
   }
@@ -314,6 +326,13 @@ function onReified(e) {
   }
 }
 
+function onSelfNavigated() {
+  if (!runtime.id)
+    return selfDestruct();
+  if (!isFrameNoUrl)
+    updateUrl(location.href);
+}
+
 function onUrlChanged() {
   updateUrl(parent.location.href);
 }
@@ -335,6 +354,8 @@ function selfDestruct() {
   if (offscreen) for (const fn of offscreen) fn();
   if (TDM < 0) document.onprerenderingchange = null;
   if (__.MV3) removeEventListener('mousedown', wakeUpSW, true);
+  if (selfNavEvents)
+    for (const [target, type] of selfNavEvents) target?.removeEventListener(type, onSelfNavigated);
   if (navHubParent) {
     removeEventListener('pagehide', onPageHide);
     navHubParent.removeEventListener(NAV_ID, onUrlChanged, true);

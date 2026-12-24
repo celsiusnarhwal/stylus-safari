@@ -24,16 +24,18 @@ export function broadcast(data, cfg) {
 }
 
 async function doBroadcast() {
+  // Resetting before `await` so that a request that never completes can't block all broadcasts
+  // to come. It happens in Safari when it's asking the user to allow access to the tab's site.
+  const data = toBroadcast;
+  const cfg = toBroadcastCfg;
+  const updStyles = toBroadcastUpdStyles;
+  toBroadcastCfg = toBroadcastUpdStyles = toBroadcast = null;
   const [clients, tabs] = await Promise.all([
     __.MV3 && getWindowClients(), // TODO: detect the popup in Chrome MV2 incognito window?
     browser.tabs.query({}),
   ]);
-  const data = toBroadcast;
-  const cfg = toBroadcastCfg;
-  const updStyles = toBroadcastUpdStyles;
   const assSites = cfg?.ass && optionSites[pStyleViaASS];
   const iframeSites = cfg?.top && optionSites[pExposeIframes];
-  toBroadcastCfg = toBroadcastUpdStyles = toBroadcast = null;
   if (cfg)
     data.push({method: 'injectorConfig', cfg});
   if (updStyles)

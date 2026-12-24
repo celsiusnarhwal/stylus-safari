@@ -159,7 +159,8 @@ body {
 .blocked .if-not-blocked,
 .blocked #installed:empty,
 .blocked #installed > :not(.frame),
-.firefox .chromium-only {
+.firefox .chromium-only,
+.safari .chromium-only {
   display: none !important;
 }
 

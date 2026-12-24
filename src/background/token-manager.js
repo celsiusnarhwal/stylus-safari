@@ -194,6 +194,8 @@ async function authUser(keys, name, interactive = false, hooks = null) {
 }
 
 async function authUserMV2(url, interactive, redirectUri) {
+  if (__.B_SAFARI)
+    throw new Error('This sign-in is not supported in Safari yet');
   alwaysUseTab ??= isVivaldi ?? await vivaldiTest();
   const width = clamp(screen.availWidth - 100, 400, 800);
   const height = clamp(screen.availHeight - 100, 200, 800);

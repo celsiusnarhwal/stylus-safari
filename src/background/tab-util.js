@@ -140,7 +140,7 @@ async function activateTab(tab, {url, index, openerTabId} = {}) {
   await Promise.all([
     browser.tabs.update(tab.id, options),
     browserWindows?.update(tab.windowId, {focused: true}).catch(NOP),
-    index != null && browser.tabs.move(tab.id, {index}),
+    index != null && browser.tabs.move?.(tab.id, {index}),
   ]);
   return tab;
 }

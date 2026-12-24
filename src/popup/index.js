@@ -118,6 +118,9 @@ async function initPopup({frames, ping0, tab, urlSupported}) {
         tabUrl.startsWith('https://chrome.google.com/webstore/') ||
         tabUrl.startsWith('https://chromewebstore.google.com/');
   blockPopup();
+  if (__.B_SAFARI && !urlSupported && !tabUrl)
+    // Safari hides the URL until the user allows access to the site
+    $('.blocked-info').append($create('div', t('unreachableSafariHint')));
   if ((__.B_CHROME || __.B_ANY && CHROME) && isStore || !urlSupported) {
     return;
   }
@@ -138,7 +141,7 @@ async function initPopup({frames, ping0, tab, urlSupported}) {
   }
 
   let info;
-  if (__.B_CHROME || __.B_ANY && CHROME) {
+  if (__.B_SAFARI || __.B_CHROME || __.B_ANY && CHROME) {
     info = template.unreachableInfo;
   } else if (__.B_FIREFOX || __.B_ANY && FIREFOX) {
     info = $(selUnstylable);
@@ -151,7 +154,8 @@ async function initPopup({frames, ping0, tab, urlSupported}) {
   }
   let fileHint = tabUrl.startsWith('file:')
     ? (!FIREFOX || FIREFOX >= 153) && 'unreachableFileHint'
-    : OPERA && 'unreachableOpera';
+    : __.B_SAFARI ? 'unreachableSafariHint'
+      : OPERA && 'unreachableOpera';
   if (fileHint) {
     fileHint = t(fileHint);
     if (FIREFOX) fileHint = fileHint.replace('chrome://extensions', 'about:addons');
