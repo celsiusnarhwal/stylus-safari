@@ -8,7 +8,8 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
 const {RawEnvPlugin} = require('./wp-raw-patch-plugin');
 const {
-  nukeHtmlSpaces, transESM2var, transSourceMap, BUILD, DEV, HMR, FLAVOR, MANIFEST, MV3, SRC,
+  nukeHtmlSpaces, transESM2var, transSourceMap, BUILD, DEV, HMR, FLAVOR, MANIFEST,
+  MANIFEST_OVR, MV3, SRC,
 } = require('./util');
 const augment = require('./webpack.base');
 const {
@@ -30,7 +31,7 @@ const PAGES = [
   'manage',
   'options',
   'popup',
-  'sidepanel',
+  BUILD !== 'safari' && 'sidepanel',
   !MV3 && PAGE_BG,
 ].filter(Boolean);
 const GET_CLIENT_DATA = 'get-client-data';
@@ -115,6 +116,12 @@ function makeManifest(files) {
   const ver = base.version;
   if (BUILD === 'firefox') {
     delete base.key;
+  }
+  if (BUILD === 'safari') {
+    delete base.key;
+    delete base.minimum_chrome_version;
+    // Safari can't block or modify requests and we don't need to observe them
+    base.permissions = base.permissions.filter(p => !p.startsWith('webRequest'));
   }
   if (MV3 && (DEBUG || DEV)) {
     base.permissions.push('declarativeNetRequestFeedback');
@@ -223,7 +230,10 @@ module.exports = [
         patterns: [
           {context: SRC, from: 'icon/**', to: DST},
           {context: SRC + 'content', from: 'install*.js', to: DST + JS},
-          {context: SRC, from: MANIFEST.replace('.', `?(-${FLAVOR}*).`), to: MANIFEST,
+          {context: SRC, to: MANIFEST,
+            from: BUILD === 'safari'
+              ? `{${MANIFEST},${MANIFEST_OVR}}`
+              : MANIFEST.replace('.', `?(-${FLAVOR}*).`),
             transformAll: makeManifest},
           {context: SRC, from: '_locales/**', to: DST},
           {context: THEME_PATH, from: '*.css', to: DST + CM_PATH},

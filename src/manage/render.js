@@ -292,7 +292,8 @@ export async function showStyles(styles, matchUrlIds) {
   if (sessionStore.justEditedStyleId)
     setTimeout(highlightEditedStyle);
   if (numIconized < numStyles)
-    requestIdleCallback(() => renderTargetIcons(installed));
+    // not available in Safari
+    (global.requestIdleCallback || setTimeout)(() => renderTargetIcons(installed));
 }
 
 export function updateTotal(delta) {

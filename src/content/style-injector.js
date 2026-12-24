@@ -43,6 +43,7 @@ let root = document.documentElement;
 let isEnabled = true;
 let isTransitionPatched;
 let exposeStyleName;
+let cspAss; // Safari: using adoptedStyleSheets as CSP of the page forbids inline styles
 let ffCsp; // circumventing CSP via a non-empty textContent, https://bugzil.la/1706787
 let nonce = '';
 let reorderCnt = 0;
@@ -308,6 +309,18 @@ function initCreationDoc(style) {
   for (let retry = 0, el, ok; !ok && retry < 2; retry++) {
     createElement = creationDoc.createElement.bind(creationDoc);
     createElementNS = creationDoc.createElementNS.bind(creationDoc);
+    if (__.B_SAFARI && !__.ENTRY) {
+      // A <style> element is subject to the page's CSP in Safari, but a constructed sheet isn't.
+      // Not using the latter for all pages because it ignores @import.
+      el = addElement(createStyle({code: 'a:not(a){}'}));
+      ok = el.sheet;
+      removeElement(el);
+      if (ok) return;
+      cspAss = true;
+      ass = assDoc[kAss];
+      initAss();
+      return createStyle(style);
+    }
     if (__.MV3 || __.B_CHROME || !FF) {
       return;
     }
@@ -420,7 +433,7 @@ export function updateConfig(cfg) {
   nonce = cfg.nonce || nonce;
   ffCsp = !nonce && !__.ENTRY && FF && isSecureContext;
   ({main: orderMain = {}, prio: orderPrio = {}} = cfg.order || {});
-  if (!ass !== !cfg.ass) {
+  if (!ass !== !(cfg.ass || __.B_SAFARI && cspAss)) {
     removeAllElements();
     ass = ass ? null : assDoc[kAss];
     if (ass) initAss();

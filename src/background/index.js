@@ -157,6 +157,9 @@ onMessage.set((m, sender) => {
     initBrowserCommandsApi();
     initContextMenus();
   }
+  if (__.B_SAFARI) {
+    initContextMenus();
+  }
   if (!__.MV3) {
     global[k_msgExec] = _execute;
     broadcast({method: 'backgroundReady'});

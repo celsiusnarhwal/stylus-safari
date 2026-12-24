@@ -2002,6 +2002,10 @@
   "unreachableOpera": {
     "message": "Opera users: if this is your search page please enable \"[x] Allow access to search page results\" in ⭕ menu 🞂 Extensions 🞂 Extensions 🞂 Stylus."
   },
+  "unreachableSafariHint": {
+    "message": "Make sure Stylus is allowed on this site: open Safari settings, Extensions, Stylus, choose \"Always Allow on Every Website\", then reload the tab.",
+    "description": "Note in the toolbar popup in Safari"
+  },
   "updateAllCheckSucceededNoUpdate": {
     "message": "No updates found.",
     "description": "Text that displays when an update all check completed and no updates are available"

@@ -17,8 +17,17 @@ export const ownPagesCommitted = {};
 let prevData = {};
 
 webNavigation.onCommitted.addListener(onNavigation.bind(null, kCommitted), FILTER);
-webNavigation.onHistoryStateUpdated.addListener(onNavigation.bind(null, 'history'), FILTER);
-webNavigation.onReferenceFragmentUpdated.addListener(onNavigation.bind(null, 'hash'), FILTER);
+if (__.B_SAFARI) {
+  /* These events don't exist in Safari. The content script detects the change by itself where it can,
+   * this is a nudge to compare its current URL, so it's harmless if we get here before a real
+   * navigation is committed while the old document is still in the tab. */
+  chrome.tabs.onUpdated.addListener((tabId, {url}) => {
+    if (url) sendTab(tabId, {method: 'urlChanged'}).catch(NOP);
+  });
+} else {
+  webNavigation.onHistoryStateUpdated.addListener(onNavigation.bind(null, 'history'), FILTER);
+  webNavigation.onReferenceFragmentUpdated.addListener(onNavigation.bind(null, 'hash'), FILTER);
+}
 
 async function onNavigation(navType, data) {
   const {url} = data;
@@ -53,7 +62,7 @@ async function onNavigation(navType, data) {
   for (const fn of onUrlChange) fn(data, navType);
 }
 
-if (!__.MV3) {
+if (!__.MV3 && !__.B_SAFARI/* uses manifest.json */) {
   const exec = browser.tabs.executeScript;
   /*
    * Expose style version on greasyfork/sleazyfork 1) info page and 2) code page

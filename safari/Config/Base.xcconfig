@@ -1,0 +1,24 @@
+// Put your own values in Local.xcconfig, which is ignored by git. See safari/README.md.
+APP_BUNDLE_ID = io.github.celsiusnarhwal.stylus-safari
+DEVELOPMENT_TEAM =
+
+// CI and release builds pass these on the command line
+MARKETING_VERSION = 0.0.0
+CURRENT_PROJECT_VERSION = 1
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+// Nothing here needs a capability that a free Apple account can't sign
+CODE_SIGN_ENTITLEMENTS = Config/Sandbox.entitlements
+ENABLE_HARDENED_RUNTIME = YES
+
+SDKROOT = macosx
+// Safari 18.4 is required too, see strict_min_version in src/manifest-safari.json
+MACOSX_DEPLOYMENT_TARGET = 14.0
+SWIFT_VERSION = 5.0
+GENERATE_INFOPLIST_FILE = YES
+COMBINE_HIDPI_IMAGES = YES
+// The script that copies the extension reads the folder outside of the project
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+#include? "Local.xcconfig"

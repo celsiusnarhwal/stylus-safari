@@ -39,9 +39,10 @@ const MIRROR_PREFIX = 'http://_/';
 const VARS = {
   API: 'API', // hiding the global from IDE
   B: BUILD,
-  B_ANY: BUILD !== 'chrome' && BUILD !== 'firefox',
+  B_ANY: BUILD === 'any',
   B_CHROME: BUILD === 'chrome',
   B_FIREFOX: BUILD === 'firefox',
+  B_SAFARI: BUILD === 'safari',
   CLIENT_DATA: 'clientData', // hiding the global from IDE
   CM_PATH,
   DEV,

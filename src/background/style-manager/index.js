@@ -242,7 +242,8 @@ export function getSectionsByUrl(url, {id, init, dark} = {}) {
   if (init === 'cfg') {
     return res;
   }
-  if (frameId === 0
+  if (!__.B_SAFARI // no history/hash events in webNavigation, so only the page has the current URL
+  && frameId === 0
   && init !== pStyleViaXhr
   && (v = td[kUrl])
   && (v = v[0]) !== url

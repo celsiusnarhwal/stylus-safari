@@ -1,0 +1,51 @@
+name: safari
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'safari/**'
+      - 'src/**'
+      - 'tools/**'
+      - '*.js'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - .github/workflows/safari.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safari-${{github.ref}}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # safaridriver can't start Safari on macos-26-intel, https://github.com/actions/runner-images/issues/15262
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: 'package.json'
+      - run: pnpm install --ignore-scripts
+      - name: Build the extension
+        # An empty GITHUB_ACTIONS keeps the default output folder, which the Xcode project uses
+        run: GITHUB_ACTIONS= pnpm build-safari
+
+      - name: Build the app without signing
+        run: safari/build.sh
+
+      - name: Test in Safari
+        run: |
+          sudo safaridriver --enable
+          node safari/test/e2e.mjs safari/build/screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: safari-test
+          path: |
+            safari/build/*.zip
+            safari/build/screenshots
